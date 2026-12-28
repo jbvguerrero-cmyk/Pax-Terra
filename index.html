@@ -1,0 +1,230 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pax Terra</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #111827;
+  color: white;
+}
+
+header {
+  padding: 16px;
+  background: #172033;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+h1 {
+  margin: 0;
+  color: #e8c77b;
+  letter-spacing: 3px;
+  font-size: 24px;
+}
+
+.subtitle {
+  color: #aab6c8;
+  font-size: 12px;
+}
+
+#map {
+  height: 65vh;
+  width: 100%;
+  background: #263e56;
+}
+
+.panel {
+  padding: 16px;
+  background: #172033;
+}
+
+button {
+  background: #e8c77b;
+  color: #111827;
+  border: none;
+  border-radius: 6px;
+  padding: 12px 18px;
+  font-weight: bold;
+  font-size: 15px;
+  cursor: pointer;
+  margin: 4px;
+}
+
+#country {
+  color: #e8c77b;
+}
+
+#status {
+  color: #aab6c8;
+}
+
+#date {
+  font-weight: bold;
+}
+
+footer {
+  padding: 12px;
+  text-align: center;
+  color: #aab6c8;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h1>PAX TERRA</h1>
+    <div class="subtitle">
+      One planet. Endless timelines.
+    </div>
+  </div>
+  <div id="date">January 1, 2027</div>
+</header>
+
+<div id="map"></div>
+
+<div class="panel">
+  <h2 id="country">Select a country</h2>
+  <p id="status">Tap any country on the world map.</p>
+  <button id="play">Play as this country</button>
+  <button id="advance">Advance 1 month</button>
+  <p id="player">Playing as: None</p>
+</div>
+
+<footer>
+  PAX TERRA v0.1 — World Map Prototype
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const map = L.map("map", {
+  minZoom: 2,
+  maxZoom: 8
+}).setView([20, 0], 2);
+
+let selectedCountry = "";
+let selectedLayer = null;
+let playerCountry = "";
+let date = new Date(2027, 0, 1);
+
+const colors = [
+  "#85a88e",
+  "#d5b67c",
+  "#b28fa8",
+  "#819ec2",
+  "#ce9381",
+  "#a6b57e",
+  "#9b9ac9"
+];
+
+function countryStyle(feature) {
+  const name = feature.properties.ADMIN ||
+               feature.properties.name ||
+               "Unknown";
+
+  let hash = 0;
+
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash + name.charCodeAt(i)) % colors.length;
+  }
+
+  return {
+    fillColor: colors[hash],
+    weight: 1,
+    color: "#344454",
+    fillOpacity: 0.9
+  };
+}
+
+fetch("https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson")
+  .then(response => {
+    if (!response.ok) throw new Error("Map unavailable");
+    return response.json();
+  })
+  .then(data => {
+    const countries = L.geoJSON(data, {
+      style: countryStyle,
+
+      onEachFeature: function(feature, layer) {
+        const name = feature.properties.ADMIN ||
+                     feature.properties.name ||
+                     "Unknown";
+
+        layer.on("click", function() {
+          if (selectedLayer) {
+            countries.resetStyle(selectedLayer);
+          }
+
+          selectedLayer = layer;
+          selectedCountry = name;
+
+          layer.setStyle({
+            fillColor: "#f5d76e",
+            color: "#ffffff",
+            weight: 2
+          });
+
+          document.getElementById("country")
+            .textContent = name;
+
+          document.getElementById("status")
+            .textContent = "Country selected.";
+        });
+      }
+    }).addTo(map);
+  })
+  .catch(() => {
+    document.getElementById("status").textContent =
+      "Map failed to load. Check your internet connection.";
+  });
+
+document.getElementById("play").onclick = function() {
+  if (!selectedCountry) {
+    alert("Select a country first!");
+    return;
+  }
+
+  playerCountry = selectedCountry;
+
+  document.getElementById("player").textContent =
+    "Playing as: " + playerCountry;
+};
+
+document.getElementById("advance").onclick = function() {
+  if (!playerCountry) {
+    alert("Choose your playable country first!");
+    return;
+  }
+
+  date.setMonth(date.getMonth() + 1);
+
+  document.getElementById("date").textContent =
+    date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    });
+
+  document.getElementById("status").textContent =
+    "A new month has begun!";
+};
+</script>
+
+</body>
+</html>
